@@ -1,0 +1,19 @@
+# Armote Multiboard board configuration
+# Copyright (c) 2023 Ron Segal <ron@embedtronics.nz>
+# SPDX-License-Identifier: Apache-2.0
+
+if BOARD_ARMOTE_MULTIBOARD
+
+config BOARD
+	default "armote_multiboard"
+
+config SPI_STM32_INTERRUPT
+	default y
+	depends on SPI
+
+# LPTIM clocked by LSE, force tick freq to 4096 for tick accuracy
+# 4000 if clocked by LSI
+config SYS_CLOCK_TICKS_PER_SEC
+	default 4096 if STM32_LPTIM_TIMER
+
+endif # BOARD_ARMOTE_MULTIBOARD

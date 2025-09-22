@@ -1,0 +1,126 @@
+/*
+ * Copyright (c) 2023 Ron Segal <ron@embedtronics.nz>
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+#include <acsip/s76s.dtsi>
+
+/ {
+	model = "Armote Multiboard";
+	compatible = "armote,multiboard";
+
+	chosen {
+		zephyr,console = &usart2;
+		zephyr,shell-uart = &usart2;
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		red_led_0: led_0 {
+			gpios = <&gpiob 8 GPIO_ACTIVE_HIGH>;
+			label = "User LD2";
+		};
+	};
+
+	gpio_keys {
+		compatible = "gpio-keys";
+		user_button: button {
+			label = "Reed Switch";
+			gpios = <&gpioc 7 GPIO_ACTIVE_LOW>;  /* ACTIVE when door is OPEN (LOW) */
+		};
+	};
+
+	aliases {
+		led0 = &red_led_0;
+		sw0 = &user_button;
+		lora0 = &lora;
+		watchdog0 = &iwdg;
+		eeprom-0 = &fram0;
+		opamp-enable = &gpioc;
+	};
+};
+
+&clk_hse {
+	clock-frequency = <DT_FREQ_M(24)>; /* AcSIP 24MHz TCXO clock */
+	status = "okay";
+};
+
+&pll {
+	div = <3>;
+	mul = <4>;
+	clocks = <&clk_hse>;
+	status = "okay";
+};
+
+&rcc {
+	clocks = <&pll>;
+	clock-frequency = <DT_FREQ_M(32)>;
+	ahb-prescaler = <1>;
+	apb1-prescaler = <1>;
+	apb2-prescaler = <1>;
+};
+
+&usart2 {
+	pinctrl-0 = <&usart2_tx_pa2 &usart2_rx_pa3>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+};
+
+&adc1 {
+	pinctrl-0 = <&adc_in13_pc3>;
+	pinctrl-names = "default";
+	st,adc-clock-source = <SYNC>;
+	st,adc-prescaler = <4>;
+	status = "okay";
+};
+
+&vref {
+    status = "okay";
+};
+
+&iwdg {
+	status = "okay";
+};
+
+/* Enable LoRa radio (part of S76S module) */
+&lora {
+	status = "okay";
+};
+
+&flash0 {
+    partitions {
+        compatible = "fixed-partitions";
+        #address-cells = <1>;
+        #size-cells = <1>;
+
+        /* Last 256 bytes for LoRaWAN credentials */
+        lorawan_creds_partition: partition@2ff00 {
+            label = "lorawan_creds";
+            reg = <0x2ff00 0x100>;
+        };
+    };
+};
+
+/* Enable SPI1 for FRAM */
+&spi1 {
+	pinctrl-0 = <&spi1_sck_pa5 &spi1_miso_pa6 &spi1_mosi_pa7>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpioa 4 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	fram0: fram@0 {
+		compatible = "atmel,at25";
+		reg = <0>;
+		size = <4096>;
+		pagesize = <512>;
+		address-width = <8>;
+		spi-max-frequency = <1000000>;
+		timeout = <5>;
+		wp-gpios = <&gpioc 10 GPIO_ACTIVE_LOW>;
+	};
+};
